@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/*
+ * Losslessly compressed WOFF2 variable fonts: one file per style covers the entire weight range
+ * (e.g. 100–900), so we don't need separate files for Regular, Medium, Bold, etc.
+ * `font-display: swap` renders text immediately with a fallback, then swaps once loaded.
+ */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist-VariableFont_wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist-Italic-VariableFont_wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/JetBrainsMono-VariableFont_wght.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/JetBrainsMono-Italic-VariableFont_wght.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+/*
+ * Tailwind v4 `@theme` registers design tokens as CSS variables (`--font-sans`, `--font-mono`).
+ * Overriding `--font-sans` and `--font-mono` updates Tailwind's `font-sans` / `font-mono`
+ * utilities AND Animata's `--aperture-font` globally across the whole portfolio.
+ */
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * `@layer base` keeps these defaults below Tailwind utility classes so JSX utilities win.
+ * Keep html, body, and #root free of `overflow: hidden` so `position: sticky` pins properly.
+ */
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: #090a0f;
+    color: #f4f2ed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+  }
+
+  #root {
+    min-height: 100svh;
+    width: 100%;
+  }
+
+  /* Signature `#d3fd44` hex Easter egg revealed only when highlighting text. */
+  ::selection {
+    background-color: #d3fd44;
+    color: #090a0f;
+  }
+}
+
+/*
+ * Drives in-place fade-in / fade-out transitions between pinned section slides using
+ * ApertureReveal's `--q` (for Hero's entrance) and SectionDeck's `--deck` (0..N-1)
+ * CSS variables, so scrolling crossfades smoothly on the compositor without moving slides visually.
+ */
+@layer components {
+  .deck-slide {
+    --d: calc(var(--deck, 0) - var(--slide, 0));
+    --in: clamp(0, (var(--d) + 0.45) / 0.3, 1);
+    --out: clamp(0, (0.45 - var(--d)) / 0.3, 1);
+    opacity: calc(var(--in) * var(--out));
+    transform: translateY(calc((1 - var(--in)) * 18px - (1 - var(--out)) * 16px));
+  }
+
+  /* Only promote slides adjacent to the current viewport so hidden slides don't hold GPU VRAM. */
+  .deck-slide[data-nearby] {
+    will-change: opacity, transform;
+  }
+
+  .deck-slide:not([data-nearby]) {
+    visibility: hidden;
+  }
+
+  /* First slide (Hero) fades in via ApertureReveal's `--q` right after the pill finishes opening. */
+  .deck-slide[data-first] {
+    --in: clamp(0, var(--q, 0) * 2.4, 1);
+  }
+
+  /* Last slide (Contact) stays visible once scrolled to the bottom of the page. */
+  .deck-slide[data-last] {
+    --out: 1;
+  }
+
+  /* Once the aperture pill is 100% open (`--e = 1`), release clip-path and scale layers over WebGL. */
+  .aperture__media[data-opened] {
+    clip-path: none;
+    will-change: auto;
+  }
+
+  .aperture__media[data-opened] > :not(.aperture__wash) {
+    transform: none;
+    will-change: auto;
+  }
+
+  /* Pause the infinite scroll-cue animation once scrolled away and invisible. */
+  .aperture__hint--idle::after {
+    animation: none;
+  }
+
+  /* Reduced motion: disable scroll-driven opacity/offset so all sections render statically. */
+  .aperture[data-static] .deck-slide {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Open/close animations read by Ark UI's Presence before unmounting Tooltip.Content. */
+  .hover-clue-content[data-state="open"] {
+    animation: hover-clue-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .hover-clue-content[data-state="closed"] {
+    animation: hover-clue-out 130ms ease-in forwards;
+  }
+
+  @keyframes hover-clue-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes hover-clue-out {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(4px) scale(0.96);
+    }
+  }
+}

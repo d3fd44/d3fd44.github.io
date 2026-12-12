@@ -1,0 +1,4 @@
+- add comments (inline, above, or bellow some lines) to explain things, especially React/TS features, since i suck at both and i want to understand my code base. but do not blow the file up with comments.
+- prefer compound component design pattern with createContext in case you faced prop drilling.
+- do not create components from ground up on your own. build reusable components on top of components i provide manually or through links.
+- do not add "extra-slop" headers, footers, indicators, etc. do exactly as specified unless told otherwise.
