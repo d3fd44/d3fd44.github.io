@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+My personal portfolio. Built with React, TypeScript, Tailwind CSS, and Vite.
 
-Currently, two official plugins are available:
+## Components & Credits
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### [React Bits](https://reactbits.dev/)
+- [Soft Aurora](https://reactbits.dev/backgrounds/soft-aurora) (that cool aurora background)
+- [Folder](https://reactbits.dev/components/folder) (interactive project cards folder)
+- [Infinite Spiral](https://reactbits.dev/components/infinite-spiral) (3D skills icon spiral)
 
-## React Compiler
+### [Animata](https://animata.design/)
+- [Aperture Reveal](https://animata.design/docs/scroll/aperture-reveal) (scroll-driven opening stage)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### [Ark UI](https://ark-ui.com/)
+- [Toc](https://ark-ui.com/docs/components/toc) (scroll-tracking side navigation)
+- [Tooltip](https://ark-ui.com/docs/components/tooltip) (hover easter egg popup)
+- [Clipboard](https://ark-ui.com/docs/components/clipboard) (one-click email copy)
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Other
+- [Simple Icons](https://simpleicons.org/) (skill SVG icons)
