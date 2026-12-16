@@ -16,7 +16,15 @@ interface SectionDeckContextValue {
   slideCount: number;
 }
 
+// Per-slide visibility exposed to descendants (e.g. deferring heavy WebGL work until nearby).
+// Defaults to visible so reduced-motion static renders outside `<SectionDeck>` work automatically.
+interface SectionSlideState {
+  isActive: boolean;
+  isNearby: boolean;
+}
+
 const SectionDeckContext = createContext<SectionDeckContextValue | null>(null);
+const SectionSlideContext = createContext<SectionSlideState>({ isActive: true, isNearby: true });
 
 function useSectionDeck() {
   const ctx = use(SectionDeckContext);
@@ -24,6 +32,10 @@ function useSectionDeck() {
     throw new Error("SectionDeck.Slide must be used within <SectionDeck>.");
   }
   return ctx;
+}
+
+function useSectionSlideState() {
+  return use(SectionSlideContext);
 }
 
 interface SectionDeckRootProps {
@@ -73,24 +85,25 @@ function SectionDeckSlide({ index, children, className }: SectionDeckSlideProps)
   const isNearby = activeIndex === -1 ? index === 0 : Math.abs(index - activeIndex) <= 1;
   const isFirst = index === 0;
   const isLast = index === slideCount - 1;
+  const slideState = useMemo(() => ({ isActive, isNearby }), [isActive, isNearby]);
 
   return (
-    <div
-      data-first={isFirst ? "" : undefined}
-      data-last={isLast ? "" : undefined}
-      data-nearby={isNearby ? "" : undefined}
-      aria-hidden={!isActive}
-      style={{ "--slide": index } as CSSProperties}
-      className={cn(
-        "deck-slide absolute inset-0 flex items-center justify-center",
-        // Keep padding clear of the enlarged fixed left nav on medium–xl screens, centered on 2xl+.
-        "px-6 md:pl-56 lg:pl-68 xl:pl-76 2xl:px-6",
-        isActive ? "pointer-events-auto select-auto" : "pointer-events-none select-none",
-        className,
-      )}
-    >
-      {children}
-    </div>
+    <SectionSlideContext value={slideState}>
+      <div
+        data-first={isFirst ? "" : undefined}
+        data-last={isLast ? "" : undefined}
+        data-nearby={isNearby ? "" : undefined}
+        aria-hidden={!isActive}
+        style={{ "--slide": index } as CSSProperties}
+        className={cn(
+          "deck-slide section-stage-pad absolute inset-0 flex items-center justify-center",
+          isActive ? "pointer-events-auto select-auto" : "pointer-events-none select-none",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </SectionSlideContext>
   );
 }
 
@@ -104,4 +117,6 @@ export {
   SectionDeck,
   SectionDeckRoot,
   SectionDeckSlide,
+  // oxlint-disable-next-line react/only-export-components
+  useSectionSlideState,
 };

@@ -1,19 +1,43 @@
 import { useMotionValueEvent, useScroll, useTransform } from "motion/react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, useRef, useState } from "react";
 
 import ApertureReveal from "@/components/animata/scroll/aperture-reveal";
 import { Hero } from "@/components/hero";
 import { HoverClue } from "@/components/hover-clue";
 import SoftAurora from "@/components/react-bits/backgrounds/soft-aurora";
 import { SectionDeck } from "@/components/section-deck";
-import { SectionPlaceholder } from "@/components/section-placeholder";
-import { PLACEHOLDER_SECTIONS, PORTFOLIO_SECTIONS } from "@/data/sections";
+import { AboutSection } from "@/components/sections/about-section";
+import { ContactSection } from "@/components/sections/contact-section";
+import { ExperienceSection } from "@/components/sections/experience-section";
+import { ProjectsSection } from "@/components/sections/projects-section";
+import { SkillsSection } from "@/components/sections/skills-section";
+import {
+    CONTENT_SECTIONS,
+    type ContentSectionId,
+    PORTFOLIO_SECTIONS,
+    type PortfolioSection,
+} from "@/data/sections";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+
+// Shared prop shape for every content section rendered after the Welcome slide.
+interface SectionViewProps {
+    section: PortfolioSection;
+    asStaticSection?: boolean;
+}
+
+// Exhaustive map (`Record<ContentSectionId, ...>`) guarantees TypeScript catches any missing section.
+const SECTION_COMPONENTS: Record<ContentSectionId, ComponentType<SectionViewProps>> = {
+    about: AboutSection,
+    experience: ExperienceSection,
+    projects: ProjectsSection,
+    skills: SkillsSection,
+    contact: ContactSection,
+};
 
 // Number of viewport heights used by the initial ApertureReveal opening + Hero reveal.
 const APERTURE_LENGTH = 3;
 // Extra viewport heights to hold the sticky stage pinned for the remaining section slides.
-const DECK_HOLD_LENGTH = PLACEHOLDER_SECTIONS.length;
+const DECK_HOLD_LENGTH = CONTENT_SECTIONS.length;
 // Total scroll travel (in viewports) across the entire wrapper (`height - 1 viewport`).
 const TOTAL_SCROLL_STEPS = APERTURE_LENGTH + DECK_HOLD_LENGTH - 1;
 
@@ -97,21 +121,17 @@ export function Welcome() {
                     />
                 </ApertureReveal.Media>
 
-                {/* `as="h1"` sets the main page heading semantics; `font-mono` uses JetBrains Mono for the handle. */}
+                {/* `as="h1"` sets the main page heading semantics; splits the name across the aperture pill. */}
                 <ApertureReveal.Headline
                     as="h1"
                     className="font-mono italic text-[clamp(2rem,5.4cqw,5.5rem)] tracking-[-0.03em]"
                 >
-                    <ApertureReveal.Lead>
-                        <HoverClue disabled={!isStatic && !headlineInteractive}>
-                            <HoverClue.Trigger>whoami</HoverClue.Trigger>
-                            <HoverClue.Popup>momen</HoverClue.Popup>
-                        </HoverClue>
-                    </ApertureReveal.Lead>
+                    <ApertureReveal.Lead>momen</ApertureReveal.Lead>
                     <ApertureReveal.Opening />
                     <ApertureReveal.Trail>
+                        {/* Subtle hover easter egg linking `defdaa` to the `#d3fd44` hex color. */}
                         <HoverClue disabled={!isStatic && !headlineInteractive}>
-                            <HoverClue.Trigger>d3fd44</HoverClue.Trigger>
+                            <HoverClue.Trigger>defdaa</HoverClue.Trigger>
                             <HoverClue.Popup>
                                 <span className="inline-flex items-center gap-2">
                                     <span
@@ -126,9 +146,9 @@ export function Welcome() {
                 </ApertureReveal.Headline>
 
                 {/* Pinned full-stage overlay holding Hero + every crossfading portfolio section slide. */}
-                <ApertureReveal.Caption className="pointer-events-none inset-0 p-0 group-data-static/aperture:pointer-events-auto group-data-static/aperture:self-center group-data-static/aperture:p-[clamp(20px,5cqw,64px)]">
+                <ApertureReveal.Caption className="pointer-events-none inset-0 p-0 group-data-static/aperture:pointer-events-auto group-data-static/aperture:self-center">
                     {isStatic ? (
-                        <div id="welcome" className="w-full">
+                        <div id="welcome" className="section-stage-pad w-full py-12">
                             <Hero />
                         </div>
                     ) : (
@@ -139,11 +159,14 @@ export function Welcome() {
                             <SectionDeck.Slide index={0}>
                                 <Hero />
                             </SectionDeck.Slide>
-                            {PLACEHOLDER_SECTIONS.map((section, idx) => (
-                                <SectionDeck.Slide key={section.id} index={idx + 1}>
-                                    <SectionPlaceholder section={section} />
-                                </SectionDeck.Slide>
-                            ))}
+                            {CONTENT_SECTIONS.map((section, idx) => {
+                                const SectionView = SECTION_COMPONENTS[section.id];
+                                return (
+                                    <SectionDeck.Slide key={section.id} index={idx + 1}>
+                                        <SectionView section={section} />
+                                    </SectionDeck.Slide>
+                                );
+                            })}
                         </SectionDeck>
                     )}
                 </ApertureReveal.Caption>
@@ -158,9 +181,10 @@ export function Welcome() {
 
             {isStatic ? (
                 /* Reduced motion: stack follow-up sections normally so every section stays readable without scrubbing. */
-                PLACEHOLDER_SECTIONS.map((section) => (
-                    <SectionPlaceholder key={section.id} section={section} asStaticSection />
-                ))
+                CONTENT_SECTIONS.map((section) => {
+                    const SectionView = SECTION_COMPONENTS[section.id];
+                    return <SectionView key={section.id} section={section} asStaticSection />;
+                })
             ) : (
                 /*
                   Invisible scroll anchors aligned with each slide's seat along the tall track:

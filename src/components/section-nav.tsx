@@ -90,7 +90,7 @@ export function SectionNav() {
       <Toc.Nav>
         {/* Screen-reader label required by Ark UI's `aria-labelledby` without showing a visible header. */}
         <Toc.Title className="sr-only">Sections</Toc.Title>
-        <Toc.List className="m-0 flex list-none flex-col gap-5 p-0 xl:gap-6">
+        <Toc.List className="m-0 flex list-none flex-col gap-3.5 p-0 xl:gap-4">
           {TOC_ITEMS.map((item) => (
             <Toc.Item key={item.value} item={item}>
               {/*
@@ -101,10 +101,10 @@ export function SectionNav() {
                 href={`#${item.value}`}
                 onClick={handleLinkClick(item.value)}
                 className={cn(
-                  "inline-block bg-transparent font-medium text-lg leading-tight tracking-[-0.015em] text-[#6d7a9c] no-underline lg:text-xl xl:text-2xl",
-                  "transition-[color,transform,text-shadow] duration-250 ease-out",
-                  "hover:translate-x-1 hover:text-[#e6eeff] hover:[text-shadow:0_0_24px_rgba(108,140,255,0.9),0_0_8px_rgba(242,239,233,0.45)]",
-                  "data-active:translate-x-1.5 data-active:text-[#f4f2ed] data-active:[text-shadow:0_0_26px_rgba(108,140,255,0.85),0_0_8px_rgba(242,239,233,0.35)]",
+                  "inline-block whitespace-nowrap bg-transparent font-medium text-sm leading-tight tracking-[-0.01em] text-[#6d7a9c] no-underline lg:text-[15px] xl:text-base",
+                  "transition-colors duration-200 ease-out",
+                  "hover:text-[#cfd6e6]",
+                  "data-active:text-[#f4f2ed]",
                   "focus-visible:rounded-xs focus-visible:text-[#f4f2ed] focus-visible:outline-1 focus-visible:outline-[#6c8cff]/70 focus-visible:outline-offset-4",
                 )}
               >

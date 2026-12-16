@@ -93,6 +93,44 @@
  * CSS variables, so scrolling crossfades smoothly on the compositor without moving slides visually.
  */
 @layer components {
+  /*
+   * Shared horizontal clearance reserved for the fixed left `SectionNav`.
+   * Keeps every slide and static section clear of the nav across browsers and font metrics,
+   * while using symmetric padding on `2xl+` so `max-w-4xl` centers without ever crossing the nav.
+   */
+  .section-stage-pad {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .section-stage-pad {
+      padding-left: 13.5rem;
+      padding-right: 2rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .section-stage-pad {
+      padding-left: 14.5rem;
+      padding-right: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .section-stage-pad {
+      padding-left: 16.5rem;
+      padding-right: 3rem;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .section-stage-pad {
+      padding-left: 16.5rem;
+      padding-right: 16.5rem;
+    }
+  }
+
   .deck-slide {
     --d: calc(var(--deck, 0) - var(--slide, 0));
     --in: clamp(0, (var(--d) + 0.45) / 0.3, 1);

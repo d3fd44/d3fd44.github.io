@@ -27,7 +27,7 @@ export const PORTFOLIO_SECTIONS = [
   },
   {
     id: "about",
-    label: "About & Education",
+    label: "Overview",
     // Seafoam mist + arctic teal
     aurora: {
       backgroundColor: "#0a1216",
@@ -77,5 +77,12 @@ export const PORTFOLIO_SECTIONS = [
   },
 ] as const satisfies readonly PortfolioSection[];
 
+// Literal union of valid section IDs derived automatically from `PORTFOLIO_SECTIONS`.
+export type PortfolioSectionId = (typeof PORTFOLIO_SECTIONS)[number]["id"];
+export type ContentSectionId = Exclude<PortfolioSectionId, "welcome">;
+
 // Sections rendered after the Welcome slide.
-export const PLACEHOLDER_SECTIONS = PORTFOLIO_SECTIONS.filter((section) => section.id !== "welcome");
+export const CONTENT_SECTIONS = PORTFOLIO_SECTIONS.filter(
+  (section): section is Extract<(typeof PORTFOLIO_SECTIONS)[number], { id: ContentSectionId }> =>
+    section.id !== "welcome",
+);
