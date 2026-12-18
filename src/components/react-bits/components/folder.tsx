@@ -39,6 +39,8 @@ export interface FolderProps {
   onOpenChange?: (open: boolean) => void;
   onItemClick?: (item: FolderEntry, index: number) => void;
   onItemDrop?: (item: FolderEntry, index: number, inside: boolean) => void;
+  /** Fires whenever the clicked/focused card changes (`-1` when no card is focused). */
+  onFocusChange?: (index: number) => void;
   draggable?: boolean;
   zoomOnClick?: boolean;
   /** Optional scale multiplier when a card is clicked/focused (overrides Folder's default auto-fit zoom). */
@@ -243,6 +245,7 @@ interface Settings {
   closeOnOutsideClick: boolean;
   onItemClick?: (item: FolderEntry, index: number) => void;
   onItemDrop?: (item: FolderEntry, index: number, inside: boolean) => void;
+  onFocusChange?: (index: number) => void;
   tilt: number;
   bounce: number;
   speed: number;
@@ -300,6 +303,7 @@ const DROP_TURN = [-6, 4, -3, 7, -5, 3];
 const BOOK_ANGLES: Record<Phase, number> = { open: -180, receive: -24, peek: -13, rest: 0 };
 const FLAP_ANGLES: Record<Phase, number> = { open: -64, receive: -30, peek: -15, rest: 0 };
 const LAYERS = { out: 50, drag: 80, focus: 90 };
+const INTERACTIVE_DESCENDANT = 'a, button, input, textarea, select, [data-folder-interactive]';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -1188,6 +1192,7 @@ const Folder = ({
   onOpenChange,
   onItemClick,
   onItemDrop,
+  onFocusChange,
   draggable = true,
   zoomOnClick = true,
   zoomScale,
@@ -1285,6 +1290,7 @@ const Folder = ({
     closeOnOutsideClick,
     onItemClick,
     onItemDrop,
+    onFocusChange,
     tilt: clamp(tilt, 0, 1.5),
     bounce: clamp(bounce, 0, 1),
     speed: clamp(speed, 0.2, 3),
@@ -1343,6 +1349,13 @@ const Folder = ({
       content: { key: '', entries: null, renderer: null }
     };
 
+    // Centralizes focus updates so callers stay notified across clicks, Escape, drags, and closes.
+    const setFocus = (next: number) => {
+      if (state.focus === next) return;
+      state.focus = next;
+      settingsRef.current.onFocusChange?.(next);
+    };
+
     const ensureItems = (n: number) => {
       while (state.items.length < n) {
         state.items.push({
@@ -1374,7 +1387,7 @@ const Folder = ({
       }
       if (state.items.length > n) {
         state.items.length = n;
-        if (state.focus >= n) state.focus = -1;
+        if (state.focus >= n) setFocus(-1);
         syncOutside();
       }
     };
@@ -1535,7 +1548,7 @@ const Folder = ({
       ranks.forEach((index, rank) => {
         state.items[index].rank = rank;
       });
-      if (state.focus >= 0 && phase !== 'open' && state.items[state.focus]?.place === 'inside') state.focus = -1;
+      if (state.focus >= 0 && phase !== 'open' && state.items[state.focus]?.place === 'inside') setFocus(-1);
 
       const intro = state.intro;
       if (!state.ready) intro.opening = s.open;
@@ -1955,7 +1968,7 @@ const Folder = ({
       drag.scale = item.place === 'out' ? item.outS : item.s.value;
       drag.clip = clipBounds();
       state.suppressClick = true;
-      if (state.focus === drag.index) state.focus = -1;
+      if (state.focus === drag.index) setFocus(-1);
       item.elevated = item.place === 'out' || !inPocket(item);
       root.dataset.dragging = '';
     };
@@ -2052,7 +2065,10 @@ const Folder = ({
     const onDown = (event: PointerEvent) => {
       if (event.button > 0) return;
       state.suppressClick = false;
-      const target = (event.target as Element | null)?.closest?.('[data-folder-item]');
+      const origin = event.target as Element | null;
+      // Let real interactive controls inside a card (like repo links) handle clicks without starting a drag.
+      if (origin?.closest?.(INTERACTIVE_DESCENDANT)) return;
+      const target = origin?.closest?.('[data-folder-item]');
       if (target && root.contains(target) && settingsRef.current.draggable) {
         const [x, y] = toDesk(event.clientX, event.clientY);
         state.deskX = x;
@@ -2096,7 +2112,7 @@ const Folder = ({
       if (root.contains(event.target as Node)) return;
       const s = settingsRef.current;
       if (state.focus >= 0) {
-        state.focus = -1;
+        setFocus(-1);
         wake();
       }
       if (s.open && s.closeOnOutsideClick) setOpenRef.current(false);
@@ -2105,7 +2121,7 @@ const Folder = ({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (state.focus >= 0) {
-        state.focus = -1;
+        setFocus(-1);
         wake();
         return;
       }
@@ -2152,13 +2168,13 @@ const Folder = ({
       interactive: index => settingsRef.current.open || state.items[index]?.place === 'out' || state.focus === index,
       select: index => {
         const s = settingsRef.current;
-        if (s.zoomOnClick) state.focus = state.focus === index ? -1 : index;
+        if (s.zoomOnClick) setFocus(state.focus === index ? -1 : index);
         s.onItemClick?.(s.entries[index], index);
         wake();
       },
       blur: () => {
         if (state.focus < 0) return false;
-        state.focus = -1;
+        setFocus(-1);
         wake();
         return true;
       }
@@ -2216,6 +2232,10 @@ const Folder = ({
   };
 
   const onItemActivate = (event: ReactMouseEvent<HTMLDivElement>, index: number) => {
+    if ((event.target as Element | null)?.closest?.(INTERACTIVE_DESCENDANT)) {
+      event.stopPropagation();
+      return;
+    }
     const engine = engineRef.current;
     if (!engine) return;
     if (engine.consumeClick()) {
@@ -2394,6 +2414,7 @@ const Folder = ({
               tabIndex={interactive ? 0 : -1}
               onClick={event => onItemActivate(event, index)}
               onKeyDown={event => {
+                if (event.target !== event.currentTarget) return;
                 if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return;
                 event.preventDefault();
                 event.stopPropagation();

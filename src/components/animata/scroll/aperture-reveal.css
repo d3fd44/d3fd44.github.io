@@ -7,7 +7,7 @@
  *   --q  0 → 1  the caption is read in, word by word
  */
 @layer components {
-  .aperture__stage {
+  .aperture {
     --e: 0;
     --q: 0;
     /* The opening's rectangle, measured in JS. 50% hides the photograph until measured. */

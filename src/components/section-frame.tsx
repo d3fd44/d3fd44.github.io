@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, use, useMemo } from "react";
+import { createContext, type ReactNode, type Ref, use, useMemo } from "react";
 
 import type { PortfolioSection } from "@/data/sections";
 import { cn } from "@/lib/utils";
@@ -21,47 +21,44 @@ function useSectionFrame(part: string) {
 
 interface SectionFrameRootProps {
   section: PortfolioSection;
-  /** Used in reduced-motion static mode where sections stack vertically as normal landmarks. */
-  asStaticSection?: boolean;
   children: ReactNode;
   className?: string;
+  /** Optional classes on the outer `<section>` landmark (e.g. extra spacing or min-height). */
+  sectionClassName?: string;
+  /** React 19 allows passing `ref` as a regular prop without `forwardRef`. */
+  ref?: Ref<HTMLElement>;
 }
 
 /**
- * Shared layout container for portfolio content sections.
- * Works both inside `<SectionDeck.Slide>` (crossfading in place) and as a standalone
- * full-height `<section>` when `prefers-reduced-motion` is enabled.
+ * Shared semantic `<section>` layout container for naturally scrolling portfolio sections.
+ * Keeps horizontal nav clearance (`section-stage-pad`) and generous vertical breathing room
+ * while allowing each section to grow or shrink naturally to fit its content.
  */
 function SectionFrameRoot({
   section,
-  asStaticSection = false,
   children,
   className,
+  sectionClassName,
+  ref,
 }: SectionFrameRootProps) {
   const headingId = `${section.id}-heading`;
   const context = useMemo(() => ({ headingId, label: section.label }), [headingId, section.label]);
 
-  const inner = (
-    <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-8 sm:gap-10", className)}>
-      {children}
-    </div>
-  );
-
   return (
     <SectionFrameContext value={context}>
-      {asStaticSection ? (
-        <section
-          id={section.id}
-          aria-labelledby={headingId}
-          className="section-stage-pad flex min-h-svh w-full items-center py-24"
-        >
-          {inner}
-        </section>
-      ) : (
-        <section aria-labelledby={headingId} className="w-full">
-          {inner}
-        </section>
-      )}
+      <section
+        ref={ref}
+        id={section.id}
+        aria-labelledby={headingId}
+        className={cn(
+          "section-stage-pad flex w-full items-center py-24 sm:py-32",
+          sectionClassName,
+        )}
+      >
+        <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-8 sm:gap-10", className)}>
+          {children}
+        </div>
+      </section>
     </SectionFrameContext>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useInView } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import {
   type SimpleIcon,
   siApachekafka,
@@ -24,7 +25,6 @@ import {
 import InfiniteSpiral, {
   type InfiniteSpiralItem,
 } from "@/components/react-bits/components/infinite-spiral";
-import { useSectionSlideState } from "@/components/section-deck";
 import { SectionFrame } from "@/components/section-frame";
 import { SKILLS_OVERVIEW } from "@/data/resume";
 import type { PortfolioSection } from "@/data/sections";
@@ -105,21 +105,22 @@ function useFinePointer() {
 
 interface SkillsSectionProps {
   section: PortfolioSection;
-  asStaticSection?: boolean;
 }
 
 /**
  * Two-column Skills section pairing a concise specialization overview with React Bits'
  * 3D `InfiniteSpiral` showcasing SVG icons for languages, frameworks, and tools.
  */
-export function SkillsSection({ section, asStaticSection = false }: SkillsSectionProps) {
-  const { isNearby } = useSectionSlideState();
+export function SkillsSection({ section }: SkillsSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  // Pause the 3D spiral loop while scrolled away from the Skills section.
+  const isNearby = useInView(sectionRef, { margin: "250px 0px 250px 0px" });
   const finePointer = useFinePointer();
 
   return (
     <SectionFrame
+      ref={sectionRef}
       section={section}
-      asStaticSection={asStaticSection}
       className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:gap-12"
     >
       <div className="flex flex-col gap-6 sm:gap-8">
@@ -129,10 +130,8 @@ export function SkillsSection({ section, asStaticSection = false }: SkillsSectio
         </p>
       </div>
 
-      {/* Takes the full viewport height on desktop so cards glide from top edge to bottom edge. */}
-      <SectionFrame.Body
-        className={asStaticSection ? "h-[300px] sm:h-[360px] lg:h-[78svh]" : "h-[300px] sm:h-[360px] lg:h-svh"}
-      >
+      {/* Generous vertical runway on desktop while keeping the section naturally sized. */}
+      <SectionFrame.Body className="h-[300px] sm:h-[360px] lg:h-[72svh] lg:min-h-[480px] lg:max-h-[760px]">
         <InfiniteSpiral
           items={SPIRAL_ITEMS}
           animationMode={finePointer ? "all" : "auto"}

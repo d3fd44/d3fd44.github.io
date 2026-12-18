@@ -4,18 +4,16 @@ import type { PortfolioSection } from "@/data/sections";
 
 interface AboutSectionProps {
   section: PortfolioSection;
-  asStaticSection?: boolean;
 }
 
 /**
  * Two-column Overview section pairing the editorial About bio on the left
  * with Education on the right, separated by a subtle hairline divider.
  */
-export function AboutSection({ section, asStaticSection = false }: AboutSectionProps) {
+export function AboutSection({ section }: AboutSectionProps) {
   return (
     <SectionFrame
       section={section}
-      asStaticSection={asStaticSection}
       className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10"
     >
       {/* Left column: primary About heading (inherits `<SectionFrame>`'s `headingId` for a11y). */}

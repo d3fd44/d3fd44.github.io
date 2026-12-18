@@ -7,10 +7,12 @@ import {
     useTransform,
 } from "motion/react";
 import {
+    Children,
     type ComponentProps,
     type CSSProperties,
     createContext,
     type FocusEvent,
+    isValidElement,
     type ReactNode,
     type Ref,
     type RefObject,
@@ -49,6 +51,8 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2
 type ApertureContextValue = {
     /** Reduced motion: every part renders in reading order with no scroll sequence. */
     isStatic: boolean;
+    /** Keeps `ApertureReveal.Media` fixed to the viewport so it persists behind following sections. */
+    useFixedMedia: boolean;
     headlineId: string;
     read: MotionValue<number>;
     trackRef: RefObject<HTMLDivElement | null>;
@@ -73,8 +77,11 @@ export type ApertureRevealProps = Omit<ComponentProps<"section">, "children"> & 
     children: ReactNode;
     /** Scroll distance for the whole sequence, in stage heights. Minimum 1.5. */
     length?: number;
-    /** Extra stage heights to keep the stage pinned after the reveal finishes (for follow-up slides). */
-    holdLength?: number;
+    /**
+     * Renders `ApertureReveal.Media` as a fixed viewport backdrop outside the sticky stage
+     * so the opened background stays seamlessly behind naturally scrolling sections below.
+     */
+    fixedMedia?: boolean;
     /**
      * Render as a self-contained scroll box of this height in pixels instead of
      * following page scroll. Use for previews and embedded panels.
@@ -85,7 +92,7 @@ export type ApertureRevealProps = Omit<ComponentProps<"section">, "children"> & 
 function ApertureRevealRoot({
     children,
     length = 3,
-    holdLength = 0,
+    fixedMedia = false,
     viewportHeight,
     className,
     style,
@@ -101,6 +108,7 @@ function ApertureRevealRoot({
     const stageRef = useRef<HTMLDivElement>(null);
     const openingRef = useRef<HTMLSpanElement>(null);
     const contained = viewportHeight !== undefined && !isStatic;
+    const useFixedMedia = fixedMedia && !contained;
 
     // Tracks scroll progress (0 → 1) from when the track hits the top to when its bottom reaches the bottom.
     const { scrollYProgress } = useScroll({
@@ -117,9 +125,10 @@ function ApertureRevealRoot({
     // `useLayoutEffect` runs right after DOM layout (before paint) to measure the pill opening's
     // exact coordinates so the media starts clipped seamlessly inside the pill without flashing.
     useLayoutEffect(() => {
+        const root = rootRef.current;
         const stage = stageRef.current;
         const opening = openingRef.current;
-        if (isStatic || !stage || !opening) return;
+        if (isStatic || !root || !stage || !opening) return;
 
         let active = true;
         const measure = () => {
@@ -129,11 +138,13 @@ function ApertureRevealRoot({
             // Rects include ancestor transforms (scaled previews); clip-path uses local pixels.
             const scale = stage.offsetWidth ? s.width / stage.offsetWidth : 1;
             const local = (value: number) => `${value / scale}px`;
-            stage.style.setProperty("--aperture-top", local(w.top - s.top));
-            stage.style.setProperty("--aperture-right", local(s.right - w.right));
-            stage.style.setProperty("--aperture-bottom", local(s.bottom - w.bottom));
-            stage.style.setProperty("--aperture-left", local(w.left - s.left));
-            stage.style.setProperty("--aperture-radius", local(w.height / 2));
+            // Write clip coordinates onto the root `<section>` so both the sticky stage and a
+            // fixed sibling `ApertureReveal.Media` inherit them cleanly.
+            root.style.setProperty("--aperture-top", local(w.top - s.top));
+            root.style.setProperty("--aperture-right", local(s.right - w.right));
+            root.style.setProperty("--aperture-bottom", local(s.bottom - w.bottom));
+            root.style.setProperty("--aperture-left", local(w.left - s.left));
+            root.style.setProperty("--aperture-radius", local(w.height / 2));
         };
 
         measure();
@@ -150,25 +161,40 @@ function ApertureRevealRoot({
 
     // `useMemo` keeps the context object reference stable so children don't re-render needlessly.
     const context = useMemo(
-        () => ({ isStatic, headlineId, read, trackRef, openingRef }),
-        [isStatic, headlineId, read],
+        () => ({ isStatic, useFixedMedia, headlineId, read, trackRef, openingRef }),
+        [isStatic, useFixedMedia, headlineId, read],
     );
 
-    // Type assertion (`as CSSProperties`) is needed because TS's default CSSProperties type
-    // doesn't include custom CSS variables (`--*`).
+    // When `fixedMedia` is enabled, lift `<ApertureReveal.Media>` out of `stageRef` so `stageRef`'s
+    // CSS container query (`container-type: size`) doesn't trap `position: fixed` inside the stage.
+    const mediaChildren: ReactNode[] = [];
+    const stageChildren: ReactNode[] = [];
+    if (useFixedMedia) {
+        for (const child of Children.toArray(children)) {
+            if (isValidElement(child) && child.type === ApertureMedia) {
+                mediaChildren.push(child);
+            } else {
+                stageChildren.push(child);
+            }
+        }
+    }
+
+    // Type assertion (`as MotionStyle`) is needed because TS's default CSSProperties type
+    // doesn't include custom CSS variables (`--*`) or MotionValue bindings.
     const rootStyle = {
         ...style,
         "--aperture-length": Math.max(1.5, length),
-        "--aperture-hold": Math.max(0, holdLength),
         ...(contained ? { "--aperture-viewport": `${viewportHeight}px` } : null),
-    } as CSSProperties;
+        ...(isStatic ? null : { "--e": expand, "--q": read }),
+    } as MotionStyle;
 
     return (
         <ApertureContext value={context}>
-            <section
+            <motion.section
                 ref={setRootRef}
                 aria-labelledby={headlineId}
-                {...props}
+                // `ComponentProps<"section">` and `motion.section` differ on legacy drag/animation handlers.
+                {...(props as Omit<ComponentProps<typeof motion.section>, "children" | "style">)}
                 className={cn(
                     // `aperture` scopes the scroll-driven CSS; tokens are overridable with style or class.
                     "aperture group/aperture relative w-full bg-(--aperture-ground) font-(family-name:--aperture-font) text-(--aperture-ink)",
@@ -185,38 +211,38 @@ function ApertureRevealRoot({
                 tabIndex={contained ? 0 : props.tabIndex}
                 style={rootStyle}
             >
-                <div className="relative h-[calc((var(--aperture-length)+var(--aperture-hold))*var(--aperture-viewport))] group-data-static/aperture:h-auto">
-                    {/* Measurement sentinel stays `length` viewports tall so `--e` and `--q`
-                        complete on time while `holdLength` keeps the sticky stage pinned for more slides. */}
+                {useFixedMedia ? mediaChildren : null}
+                <div
+                    ref={trackRef}
+                    className={cn(
+                        "relative h-[calc(var(--aperture-length)*var(--aperture-viewport))] group-data-static/aperture:h-auto",
+                        useFixedMedia && "z-10",
+                    )}
+                >
                     <div
-                        ref={trackRef}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--aperture-length)*var(--aperture-viewport))] group-data-static/aperture:hidden"
-                    />
-                    <motion.div
                         ref={stageRef}
                         className={cn(
                             "aperture__stage sticky top-0 h-(--aperture-viewport) overflow-hidden [container:stage/size]",
                             "group-data-static/aperture:relative group-data-static/aperture:grid group-data-static/aperture:h-auto group-data-static/aperture:[container:stage/inline-size] group-data-static/aperture:[grid-template-areas:'headline'_'media']",
                         )}
-                        style={isStatic ? undefined : ({ "--e": expand, "--q": read } as MotionStyle)}
                     >
-                        {children}
-                    </motion.div>
+                        {useFixedMedia ? stageChildren : children}
+                    </div>
                 </div>
-            </section>
+            </motion.section>
         </ApertureContext>
     );
 }
 
 /** The photograph or video. Its child should fill the box: `img`, `video`, or Next `Image fill`. */
 function ApertureMedia({ className, children, ...props }: ComponentProps<"div">) {
-    useAperture("Media");
+    const { useFixedMedia } = useAperture("Media");
     return (
         <div
             className={cn(
-                "aperture__media absolute inset-0 z-1 overflow-hidden bg-(--aperture-opening)",
-                "group-data-static/aperture:relative group-data-static/aperture:aspect-[16/10] group-data-static/aperture:max-h-svh group-data-static/aperture:min-h-[420px] group-data-static/aperture:[grid-area:media]",
+                useFixedMedia
+                    ? "aperture__media pointer-events-none fixed inset-0 z-0 overflow-hidden bg-(--aperture-opening)"
+                    : "aperture__media absolute inset-0 z-1 overflow-hidden bg-(--aperture-opening) group-data-static/aperture:relative group-data-static/aperture:aspect-[16/10] group-data-static/aperture:max-h-svh group-data-static/aperture:min-h-[420px] group-data-static/aperture:[grid-area:media]",
                 className,
             )}
             {...props}

@@ -1,4 +1,5 @@
 // Typed portfolio content sourced directly from `src/assets/me/Mohammad.Momen.Defdaa.-.Resume.pdf`.
+import fourierSeriesVideo from "@/assets/me/fourier_series_momen.mp4";
 
 export interface EducationItem {
     degree: string;
@@ -27,6 +28,13 @@ export interface ProjectItem {
     summary: string;
     highlights: readonly string[];
     stack: readonly string[];
+    // Optional repository/project link rendered in the card footer.
+    href?: string;
+    // Optional preview clip that loops while its folder card is clicked/focused.
+    video?: {
+        src: string;
+        label: string;
+    };
 }
 
 export interface ContactItem {
@@ -85,7 +93,7 @@ export const EXPERIENCE = [
 ] as const satisfies readonly ExperienceItem[];
 
 export const PROJECTS_PUNCHLINE =
-    "Mostly hobby builds: system-level tools, math, and low-level tinkering.";
+    "I like doing hobby projects for fun: math, system tools, and low-level stuff.";
 
 export const PROJECTS = [
     {
@@ -121,6 +129,20 @@ export const PROJECTS = [
             "Open-source, regexone-style platform teaching curl via short exercises run inside isolated, network-locked Docker sandboxes.",
         highlights: [],
         stack: ["Docker", "Sandbox", "Open Source"],
+    },
+    {
+        id: "fose",
+        name: "fose",
+        role: "Fourier Series Visualizer",
+        status: "Hobby · Math",
+        summary: "Look! Here's my name being drawn using a Fourier series.",
+        highlights: [],
+        stack: [],
+        href: "https://github.com/d3fd44/fose",
+        video: {
+            src: fourierSeriesVideo,
+            label: "Fourier series epicycles drawing the name momen",
+        },
     },
 ] as const satisfies readonly ProjectItem[];
 

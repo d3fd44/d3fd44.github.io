@@ -2,7 +2,7 @@ import { Toc } from "@ark-ui/react/toc";
 import Lenis from "lenis";
 import { type MouseEvent, useEffect, useState } from "react";
 
-import { PORTFOLIO_SECTIONS } from "@/data/sections";
+import { PORTFOLIO_SECTIONS, type PortfolioSectionId } from "@/data/sections";
 import { cn } from "@/lib/utils";
 
 // Ark UI `Toc` expects `{ value, depth }` items where `value` matches each section's DOM `id`.
@@ -12,12 +12,17 @@ const TOC_ITEMS = PORTFOLIO_SECTIONS.map((section) => ({
   label: section.label,
 }));
 
+interface SectionNavProps {
+  /** Notifies the parent when the active scrolled section changes so background palettes stay in sync. */
+  onActiveSectionChange?: (sectionId: PortfolioSectionId) => void;
+}
+
 /**
  * Floating left-side section navigation built on top of Ark UI's headless `Toc` compound component.
- * - Hidden during the initial aperture zoom; fades in once scrolled into the Welcome slide and below.
- * - Tracks the active section automatically on scroll and smoothly scrolls on click via Lenis.
+ * - Hidden during the initial aperture zoom; fades in once scrolled into the Welcome hero and below.
+ * - Tracks the active section automatically across variable-height sections and smoothly scrolls via Lenis.
  */
-export function SectionNav() {
+export function SectionNav({ onActiveSectionChange }: SectionNavProps) {
   const [visible, setVisible] = useState(false);
 
   // Clear any lingering `#welcome` (or old `#hero`) hash so refreshes start at the aperture opening.
@@ -46,8 +51,11 @@ export function SectionNav() {
         // Visible while `#welcome` intersects the top 50% band OR has already scrolled above it (into later sections).
         const isPastAperture = entry.isIntersecting || entry.boundingClientRect.top <= thresholdY;
         setVisible(isPastAperture);
-        if (!isPastAperture && window.location.hash) {
-          window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+        if (!isPastAperture) {
+          onActiveSectionChange?.("welcome");
+          if (window.location.hash) {
+            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+          }
         }
       },
       { rootMargin: "0px 0px -50% 0px", threshold: 0 },
@@ -55,7 +63,7 @@ export function SectionNav() {
 
     observer.observe(welcomeEl);
     return () => observer.disconnect();
-  }, []);
+  }, [onActiveSectionChange]);
 
   // Intercepts link clicks after Ark UI updates its active state so Lenis glides smoothly
   // to the target section anchor instead of jumping abruptly.
@@ -77,8 +85,12 @@ export function SectionNav() {
       // Highlight only the single active section at any scroll position.
       multiple={false}
       autoScroll={false}
-      // Bottom margin `-50%` aligns active-section switching with each slide's exact crossfade midpoint.
-      rootMargin="-15% 0% -50% 0%"
+      // 20% upper-center band switches active nav + aurora palette as each section claims the screen.
+      rootMargin="-30% 0% -50% 0%"
+      onActiveChange={({ activeIds }) => {
+        const nextId = activeIds[0] as PortfolioSectionId | undefined;
+        if (nextId) onActiveSectionChange?.(nextId);
+      }}
       className={cn(
         "fixed top-1/2 left-6 z-40 hidden -translate-y-1/2 md:block xl:left-10",
         "transition-[opacity,transform] duration-500 ease-out",

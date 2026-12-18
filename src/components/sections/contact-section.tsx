@@ -7,15 +7,15 @@ import { cn } from "@/lib/utils";
 
 interface ContactSectionProps {
   section: PortfolioSection;
-  asStaticSection?: boolean;
 }
 
 /**
  * Minimal contact list with one-click copy built on top of Ark UI's headless `Clipboard`.
  */
-export function ContactSection({ section, asStaticSection = false }: ContactSectionProps) {
+export function ContactSection({ section }: ContactSectionProps) {
   return (
-    <SectionFrame section={section} asStaticSection={asStaticSection}>
+    // Extra bottom clearance keeps the final section centered and breathing comfortably at scroll end.
+    <SectionFrame section={section} sectionClassName="min-h-[85svh] pb-40 sm:pb-56">
       <SectionFrame.Heading />
       <SectionFrame.Body>
         <ul className="m-0 flex max-w-2xl list-none flex-col divide-y divide-white/10 p-0">

@@ -88,14 +88,12 @@
 }
 
 /*
- * Drives in-place fade-in / fade-out transitions between pinned section slides using
- * ApertureReveal's `--q` (for Hero's entrance) and SectionDeck's `--deck` (0..N-1)
- * CSS variables, so scrolling crossfades smoothly on the compositor without moving slides visually.
+ * Shared layout helpers and compositor-driven reveal transitions.
  */
 @layer components {
   /*
    * Shared horizontal clearance reserved for the fixed left `SectionNav`.
-   * Keeps every slide and static section clear of the nav across browsers and font metrics,
+   * Keeps every section clear of the nav across browsers and font metrics,
    * while using symmetric padding on `2xl+` so `max-w-4xl` centers without ever crossing the nav.
    */
   .section-stage-pad {
@@ -131,31 +129,11 @@
     }
   }
 
-  .deck-slide {
-    --d: calc(var(--deck, 0) - var(--slide, 0));
-    --in: clamp(0, (var(--d) + 0.45) / 0.3, 1);
-    --out: clamp(0, (0.45 - var(--d)) / 0.3, 1);
-    opacity: calc(var(--in) * var(--out));
-    transform: translateY(calc((1 - var(--in)) * 18px - (1 - var(--out)) * 16px));
-  }
-
-  /* Only promote slides adjacent to the current viewport so hidden slides don't hold GPU VRAM. */
-  .deck-slide[data-nearby] {
-    will-change: opacity, transform;
-  }
-
-  .deck-slide:not([data-nearby]) {
-    visibility: hidden;
-  }
-
-  /* First slide (Hero) fades in via ApertureReveal's `--q` right after the pill finishes opening. */
-  .deck-slide[data-first] {
-    --in: clamp(0, var(--q, 0) * 2.4, 1);
-  }
-
-  /* Last slide (Contact) stays visible once scrolled to the bottom of the page. */
-  .deck-slide[data-last] {
-    --out: 1;
+  /* Hero glides in via ApertureReveal's `--q` once the opening pill fills the viewport. */
+  .hero-reveal {
+    --reveal: clamp(0, var(--q, 0) * 1.8, 1);
+    opacity: var(--reveal);
+    transform: translateY(calc((1 - var(--reveal)) * 18px));
   }
 
   /* Once the aperture pill is 100% open (`--e = 1`), release clip-path and scale layers over WebGL. */
@@ -174,9 +152,8 @@
     animation: none;
   }
 
-  /* Reduced motion: disable scroll-driven opacity/offset so all sections render statically. */
-  .aperture[data-static] .deck-slide {
-    visibility: visible;
+  /* Reduced motion: show Hero immediately with no scroll-driven opacity or offset. */
+  .aperture[data-static] .hero-reveal {
     opacity: 1;
     transform: none;
   }

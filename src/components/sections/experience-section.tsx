@@ -4,15 +4,14 @@ import type { PortfolioSection } from "@/data/sections";
 
 interface ExperienceSectionProps {
   section: PortfolioSection;
-  asStaticSection?: boolean;
 }
 
 /**
  * Minimal work history list ordered most-recent first.
  */
-export function ExperienceSection({ section, asStaticSection = false }: ExperienceSectionProps) {
+export function ExperienceSection({ section }: ExperienceSectionProps) {
   return (
-    <SectionFrame section={section} asStaticSection={asStaticSection}>
+    <SectionFrame section={section}>
       <div className="flex flex-col gap-3">
         <SectionFrame.Heading />
         <p className="m-0 max-w-2xl text-sm leading-relaxed text-[#b4bcd0] sm:text-base">

@@ -2,7 +2,7 @@ import profilePic from "@/assets/me/pic.webp";
 import { HERO_PUNCHLINE } from "@/data/resume";
 
 /**
- * Hero slide content rendered inside the first slot of the pinned SectionDeck.
+ * Hero intro block revealed inside `ApertureReveal.Caption` once the opening pill expands.
  */
 export function Hero() {
   return (
